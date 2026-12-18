@@ -1,1 +1,322 @@
 
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUCKY DRAW | 幸运抽奖</title>
+<style>
+:root {
+  --gold:#c9a96e;
+  --gold2:#f0d7a0;
+  --bg:#090b0e;
+  --panel:#14181d;
+  --line:#34302a;
+  --muted:#92979d;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:
+  radial-gradient(ellipse at 50% 0%,#29251d 0%,#101216 38%,#080a0d 75%);
+  color:#eee;font-family:Arial,"Microsoft YaHei",sans-serif;
+  min-height:100vh;
+}
+header{
+  text-align:center;padding:34px 16px 22px;
+  border-bottom:1px solid #393126;
+}
+.eyebrow{font-size:11px;letter-spacing:5px;color:var(--gold)}
+h1{font-size:32px;letter-spacing:5px;margin:12px 0 5px;color:var(--gold2)}
+.subtitle{font-size:12px;letter-spacing:3px;color:#888}
+main{max-width:900px;margin:22px auto;padding:0 14px 50px}
+.panel{
+  background:linear-gradient(145deg,#1b1e22,#111418);
+  border:1px solid var(--line);border-radius:12px;
+  padding:19px;margin-bottom:16px;
+  box-shadow:0 10px 28px #0007;
+}
+.section-title{
+  color:var(--gold);font-size:13px;letter-spacing:2px;
+  margin:0 0 16px;font-weight:bold;
+}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:12px;color:#aaa;margin-bottom:7px}
+input{
+  width:100%;background:#090c10;border:1px solid #393d40;
+  border-radius:7px;padding:12px;color:#fff;font-size:15px;
+  outline:none;
+}
+input:focus{border-color:var(--gold)}
+button{
+  border:1px solid var(--gold);border-radius:7px;
+  padding:12px 17px;background:linear-gradient(135deg,#d7bd88,#a27c42);
+  color:#17130d;font-weight:bold;font-size:14px;cursor:pointer;
+}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.secondary{
+  color:var(--gold2);background:#17191c;border-color:#5b4b32;
+}
+button.danger{background:#241719;color:#e8aaaa;border-color:#704347}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.hero{
+  text-align:center;padding:25px 10px 22px;
+  background:radial-gradient(ellipse,#332a1b 0%,#17191b 60%,#121519 100%);
+  border:1px solid #57462b;border-radius:12px;margin-bottom:16px;
+}
+.hero-label{font-size:12px;letter-spacing:4px;color:var(--gold)}
+.number{
+  font-size:clamp(46px,12vw,76px);font-weight:bold;
+  letter-spacing:7px;color:var(--gold2);
+  text-shadow:0 0 25px #d2a85b66;margin:17px 0;
+  font-variant-numeric:tabular-nums;
+}
+.hero-info{font-size:12px;color:#999}
+#drawBtn{width:100%;font-size:16px;letter-spacing:3px;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.stat{
+  background:#15191d;border:1px solid #34302a;border-radius:9px;
+  text-align:center;padding:15px 5px;
+}
+.stat strong{display:block;color:var(--gold2);font-size:24px;margin-bottom:5px}
+.stat span{font-size:11px;color:#92979d}
+.list{display:flex;flex-wrap:wrap;gap:7px}
+.ticket{
+  border:1px solid #44413a;background:#0c1014;
+  color:#c7c7c7;border-radius:5px;padding:7px 9px;
+  font-size:12px;font-variant-numeric:tabular-nums;
+}
+.ticket.won{background:#49391f;border-color:var(--gold);color:#ffe1a2}
+.record{
+  border-bottom:1px solid #302f2b;padding:12px 0;
+  font-size:13px;line-height:1.8;
+}
+.record:last-child{border:0}
+.record b{color:var(--gold2)}
+.muted{color:var(--muted);font-size:12px}
+.empty{color:#777;font-size:13px;padding:10px 0}
+footer{text-align:center;color:#555;font-size:10px;letter-spacing:2px;padding:15px}
+@media(max-width:520px){
+  header{padding-top:27px}
+  h1{font-size:27px}
+  .grid{grid-template-columns:1fr 1fr}
+  .panel{padding:15px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">EXCLUSIVE EVENT · 2026</div>
+  <h1>LUCKY DRAW</h1>
+  <div class="subtitle">THE MOMENT OF LUCK</div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2 class="section-title">01 / 活动设置</h2>
+    <div class="grid">
+      <div>
+        <label>参与总人数</label>
+        <input id="total" type="number" min="1" max="10000" value="200">
+      </div>
+      <div>
+        <label>号码前缀（可留空）</label>
+        <input id="prefix" type="text" placeholder="例如：A">
+      </div>
+      <div>
+        <label>本轮奖项名称</label>
+        <input id="prize" type="text" value="幸运奖">
+      </div>
+      <div>
+        <label>本轮中奖人数</label>
+        <input id="count" type="number" min="1" value="1">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="initBtn">生成参与号码</button>
+      <button class="secondary" id="exportBtn">导出中奖记录</button>
+    </div>
+    <p class="muted">号码默认从 0001 开始。生成新号码会清空本机现有抽奖记录。</p>
+  </section>
+
+  <section class="hero">
+    <div class="hero-label">WINNING NUMBER</div>
+    <div class="number" id="screen">----</div>
+    <div class="hero-info" id="screenInfo">等待开奖 · GOOD LUCK</div>
+  </section>
+
+  <button id="drawBtn">开始本轮开奖</button>
+
+  <section class="stats">
+    <div class="stat"><strong id="totalStat">200</strong><span>参与总人数</span></div>
+    <div class="stat"><strong id="remainingStat">200</strong><span>剩余未中奖</span></div>
+    <div class="stat"><strong id="wonStat">0</strong><span>累计中奖人数</span></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">02 / 参与号码总表</h2>
+    <div class="list" id="tickets"></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">03 / 开奖记录</h2>
+    <div id="records"><div class="empty">尚未开奖</div></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">04 / 活动管理</h2>
+    <div class="actions">
+      <button class="danger" id="resetBtn">重置整个活动</button>
+    </div>
+    <p class="muted">重置将清空本机的参与号码及所有中奖记录。</p>
+  </section>
+</main>
+
+<footer>LUCKY DRAW · MAKE EVERY MOMENT COUNT</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let participants = [];
+let winners = [];
+let history = [];
+let drawing = false;
+
+function numberText(n){
+  return ($("prefix").value || "") + String(n).padStart(4,"0");
+}
+
+function update(){
+  const wonSet = new Set(winners);
+  $("totalStat").textContent = participants.length;
+  $("remainingStat").textContent = participants.length - winners.length;
+  $("wonStat").textContent = winners.length;
+  $("tickets").innerHTML = participants.map(n =>
+    `<span class="ticket ${wonSet.has(n)?"won":""}">${numberText(n)}</span>`
+  ).join("") || '<div class="empty">请先生成参与号码</div>';
+
+  $("records").innerHTML = history.length
+    ? [...history].reverse().map((r,i)=>`
+      <div class="record">
+        <b>${r.prize}</b>
+        <span class="muted"> · 第 ${history.length-i} 轮 · ${r.time}</span><br>
+        中奖号码：${r.numbers.map(numberText).join("　")}
+      </div>`).join("")
+    : '<div class="empty">尚未开奖</div>';
+
+  $("drawBtn").disabled = drawing || participants.length===0 ||
+    winners.length>=participants.length;
+}
+
+function save(){
+  localStorage.setItem("luckyDrawData",JSON.stringify({
+    participants,winners,history,
+    prefix:$("prefix").value
+  }));
+}
+
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem("luckyDrawData")||"null");
+    if(d){
+      participants=d.participants||[];
+      winners=d.winners||[];
+      history=d.history||[];
+      $("prefix").value=d.prefix||"";
+      $("total").value=participants.length||200;
+    }else{
+      participants=Array.from({length:200},(_,i)=>i+1);
+    }
+  }catch(e){
+    participants=Array.from({length:200},(_,i)=>i+1);
+  }
+  update();
+}
+
+$("initBtn").onclick=()=>{
+  const total=Number($("total").value);
+  if(!Number.isInteger(total)||total<1||total>10000){
+    alert("参与人数请设置为 1 至 10000 的整数");return;
+  }
+  if((winners.length||history.length) &&
+     !confirm("重新生成号码将清空之前的中奖记录，确定继续吗？")) return;
+  participants=Array.from({length:total},(_,i)=>i+1);
+  winners=[];history=[];
+  $("screen").textContent="----";
+  $("screenInfo").textContent="等待开奖 · GOOD LUCK";
+  save();update();
+};
+
+$("drawBtn").onclick=()=>{
+  if(drawing)return;
+  const prize=$("prize").value.trim()||"幸运奖";
+  const count=Number($("count").value);
+  const available=participants.filter(n=>!winners.includes(n));
+  if(!Number.isInteger(count)||count<1){
+    alert("中奖人数必须大于 0");return;
+  }
+  if(count>available.length){
+    alert("本轮中奖人数超过剩余参与人数");return;
+  }
+
+  drawing=true;update();
+  const selected=[];
+  const pool=[...available];
+  const finalNumbers=[];
+
+  for(let i=0;i<count;i++){
+    const index=Math.floor(Math.random()*pool.length);
+    selected.push(pool.splice(index,1)[0]);
+  }
+
+  let ticks=0;
+  const timer=setInterval(()=>{
+    $("screen").textContent=numberText(
+      available[Math.floor(Math.random()*available.length)]
+    );
+    ticks++;
+    if(ticks>=22){
+      clearInterval(timer);
+      winners.push(...selected);
+      history.push({
+        prize,
+        numbers:selected,
+        time:new Date().toLocaleString("zh-CN")
+      });
+      $("screen").textContent=selected.map(numberText).join("  ");
+      $("screenInfo").textContent=`${prize} · 本轮中奖 ${count} 人`;
+      drawing=false;save();update();
+    }
+  },85);
+};
+
+$("resetBtn").onclick=()=>{
+  if(!confirm("确定重置整个活动吗？所有参与号码和中奖记录都会清空。"))return;
+  participants=[];winners=[];history=[];
+  localStorage.removeItem("luckyDrawData");
+  $("screen").textContent="----";
+  $("screenInfo").textContent="等待开奖 · GOOD LUCK";
+  update();
+};
+
+$("exportBtn").onclick=()=>{
+  if(!history.length){alert("目前还没有中奖记录");return;}
+  const rows=[["轮次","奖项","中奖号码","开奖时间"]];
+  history.forEach((r,i)=>rows.push([
+    i+1,r.prize,r.numbers.map(numberText).join(" "),
+    r.time
+  ]));
+  const csv="\uFEFF"+rows.map(row=>
+    row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")
+  ).join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="lucky-draw-records.csv";a.click();
+  URL.revokeObjectURL(url);
+};
+
+$("prefix").addEventListener("input",()=>{save();update();});
+load();
+</script>
+</body>
+</html>
+
