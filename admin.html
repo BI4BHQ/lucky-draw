@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>幸运抽奖 · 主持人管理</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b10;color:#e8e3d8;font-family:Arial,"Microsoft YaHei",sans-serif;padding:22px}
+.wrap{max-width:760px;margin:auto}
+h1{color:#d7b56d;letter-spacing:3px;font-size:25px}
+.sub{color:#78818d;font-size:12px;letter-spacing:2px;margin-bottom:28px}
+.panel{background:#111720;border:1px solid #343b45;border-radius:12px;padding:20px;margin:16px 0}
+h2{font-size:16px;color:#d7b56d;margin:0 0 16px}
+label{display:block;color:#9ca5af;font-size:13px;margin:12px 0 6px}
+input{width:100%;padding:12px;background:#080d14;border:1px solid #39424d;border-radius:7px;color:#fff;font-size:16px}
+button{background:#c5a15d;color:#111;border:0;border-radius:7px;padding:12px 18px;font-weight:bold;font-size:14px;margin:12px 8px 0 0}
+button.secondary{background:#303946;color:#eee}
+button.danger{background:#8f3434;color:white}
+button:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dashboard{display:none}
+.status{color:#a9b4bf;font-size:13px;line-height:1.7;white-space:pre-wrap}
+.big{font-size:26px;color:#e4c47e;font-weight:bold}
+.winner{padding:12px;border-bottom:1px solid #303946;line-height:1.8}
+.muted{color:#87919c;font-size:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}body{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>LUCKY DRAW</h1>
+<div class="sub">HOST CONTROL PANEL · 主持人专属管理入口</div>
+
+<div class="panel" id="login">
+<h2>主持人身份验证</h2>
+<label>主持人密码</label>
+<input id="password" type="password" placeholder="请输入主持人密码">
+<button onclick="login()">验证并进入管理</button>
+<div class="status" id="loginStatus"></div>
+</div>
+
+<div id="dashboard">
+<div class="panel">
+<h2>活动数据</h2>
+<div class="grid">
+<div><div class="muted">参与号码总数</div><div class="big" id="totalView">—</div></div>
+<div><div class="muted">已中奖人数</div><div class="big" id="wonView">—</div></div>
+</div>
+<label>参与总人数（1–10000）</label>
+<input id="total" type="number" min="1" max="10000">
+<label>号码前缀（可留空）</label>
+<input id="prefix" maxlength="20" placeholder="例如：A">
+<button onclick="saveSettings()">保存活动设置</button>
+</div>
+
+<div class="panel">
+<h2>手动开奖</h2>
+<label>本轮奖项名称</label>
+<input id="prize" placeholder="例如：一等奖">
+<label>本轮中奖人数</label>
+<input id="count" type="number" min="1" value="1">
+<button onclick="draw()">立即开奖</button>
+<div class="status" id="drawStatus"></div>
+</div>
+
+<div class="panel">
+<h2>当前中奖结果</h2>
+<div id="currentResult" class="status">暂无开奖</div>
+</div>
+
+<div class="panel">
+<h2>历轮中奖记录</h2>
+<div id="history"></div>
+</div>
+
+<div class="panel">
+<h2>活动管理</h2>
+<button class="secondary" onclick="refresh()">刷新云端数据</button>
+<button class="danger" onclick="resetAll()">重置整个活动</button>
+<div class="status" id="mainStatus"></div>
+</div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://ovyybnpcvztpahrtadxg.supabase.co";
+const PUBLIC_KEY="sb_publishable_BK4nOORhjE7UbR1EoD1_7g_51l2lMGJ";
+const FUNCTION_URL=SUPABASE_URL+"/functions/v1/draw-admin";
+
+let adminPassword="";
+let state=null;
+
+async function getState(){
+ const r=await fetch(SUPABASE_URL+"/rest/v1/draw_state?id=eq.1&select=*",{
+  headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+PUBLIC_KEY}
+ });
+ if(!r.ok) throw new Error("读取云端数据失败："+r.status);
+ const rows=await r.json();
+ if(!rows.length) throw new Error("云端尚未找到活动数据");
+ return rows[0];
+}
+
+async function adminAction(action,data={}){
+ const r=await fetch(FUNCTION_URL,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   apikey:PUBLIC_KEY,
+   Authorization:"Bearer "+PUBLIC_KEY
+  },
+  body:JSON.stringify({password:adminPassword,action,data})
+ });
+ const result=await r.json().catch(()=>({}));
+ if(!r.ok) throw new Error(result.error||result.message||("管理请求失败："+r.status));
+ return result;
+}
+
+async function login(){
+ const status=document.getElementById("loginStatus");
+ adminPassword=document.getElementById("password").value;
+ if(!adminPassword){status.textContent="请先输入主持人密码";return}
+ status.textContent="正在验证…";
+ try{
+  state=await getState();
+  await adminAction("save",{
+   total:state.total,
+   prefix:state.prefix,
+   winners:state.winners||[],
+   history:state.history||[],
+   current_round:state.current_round||null
+  });
+  document.getElementById("login").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+  render();
+ }catch(e){
+  status.textContent="验证失败："+e.message;
+ }
+}
+
+function render(){
+ if(!state)return;
+ document.getElementById("total").value=state.total;
+ document.getElementById("prefix").value=state.prefix||"";
+ document.getElementById("totalView").textContent=state.total;
+ document.getElementById("wonView").textContent=(state.winners||[]).length;
+ const current=document.getElementById("currentResult");
+ if(state.current_round){
+  current.textContent=state.current_round.prize+"："+state.current_round.numbers.join("、");
+ }else current.textContent="暂无开奖";
+ const history=document.getElementById("history");
+ history.innerHTML="";
+ (state.history||[]).slice().reverse().forEach(item=>{
+  const div=document.createElement("div");
+  div.className="winner";
+  div.textContent="第"+item.round+"轮 · "+item.prize+" · "+item.numbers.join("、");
+  history.appendChild(div);
+ });
+}
+
+async function saveSettings(){
+ try{
+  const total=Number(document.getElementById("total").value);
+  const prefix=document.getElementById("prefix").value.trim();
+  if(!Number.isInteger(total)||total<1||total>10000)throw new Error("人数必须为1至10000之间的整数");
+  if(prefix.length>20)throw new Error("号码前缀不能超过20个字符");
+  const data={
+   total,prefix,
+   winners:state.winners||[],
+   history:state.history||[],
+   current_round:state.current_round||null
+  };
+  await adminAction("save",data);
+  state=await getState();
+  render();
+  document.getElementById("mainStatus").textContent="活动设置已保存。";
+ }catch(e){document.getElementById("mainStatus").textContent="保存失败："+e.message}
+}
+
+async function draw(){
+ const status=document.getElementById("drawStatus");
+ try{
+  const prize=document.getElementById("prize").value.trim()||"幸运奖";
+  const count=Number(document.getElementById("count").value);
+  if(!Number.isInteger(count)||count<1)throw new Error("中奖人数必须大于0");
+  const winners=state.winners||[];
+  const available=[];
+  for(let i=1;i<=state.total;i++){
+   const number=String(i).padStart(4,"0");
+   const full=(state.prefix||"")+number;
+   if(!winners.some(w=>w.number===full))available.push(full);
+  }
+  if(count>available.length)throw new Error("剩余号码不足，当前只剩"+available.length+"个");
+  for(let i=available.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [available[i],available[j]]=[available[j],available[i]];
+  }
+  const picked=available.slice(0,count);
+  const round=(state.history||[]).length+1;
+  const now=new Date().toISOString();
+  const record={round,prize,count,numbers:picked,drawnAt:now};
+  const newWinners=winners.concat(picked.map(number=>({number,round,prize,drawnAt:now})));
+  const newHistory=(state.history||[]).concat([record]);
+  await adminAction("save",{
+   total:state.total,prefix:state.prefix||"",
+   winners:newWinners,history:newHistory,current_round:record
+  });
+  state=await getState();
+  render();
+  status.textContent="第"+round+"轮开奖完成！\n"+prize+"："+picked.join("、");
+ }catch(e){status.textContent="开奖失败："+e.message}
+}
+
+async function refresh(){
+ try{
+  state=await getState();
+  render();
+  document.getElementById("mainStatus").textContent="云端数据已刷新。";
+ }catch(e){document.getElementById("mainStatus").textContent=e.message}
+}
+
+async function resetAll(){
+ if(!confirm("确定重置整个活动吗？所有中奖记录将被清空，人数恢复为200。"))return;
+ try{
+  await adminAction("reset",{});
+  state=await getState();
+  render();
+  document.getElementById("mainStatus").textContent="活动已重置。";
+ }catch(e){document.getElementById("mainStatus").textContent="重置失败："+e.message}
+}
+</script>
+</body>
+</html>
